@@ -282,4 +282,9 @@ public class TestServletContext implements ServletContext {
     public JspConfigDescriptor getJspConfigDescriptor() {
         throw new UnsupportedOperationException("Not a real servlet context.");
     }
+
+    @Override
+    public java.lang.String getVirtualServerName() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
 }

@@ -1,6 +1,7 @@
 package run.var.teamcity.cloud.docker;
 
 import com.intellij.openapi.diagnostic.Logger;
+import jetbrains.buildServer.clouds.CanStartNewInstanceResult;
 import jetbrains.buildServer.clouds.CloudClient;
 import jetbrains.buildServer.clouds.CloudConstants;
 import jetbrains.buildServer.clouds.CloudErrorInfo;
@@ -177,8 +178,20 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
             }
 
             @Override
+            public void agentUnregistered(@NotNull SBuildAgent agent, @NotNull String reason) {
+                handleAgentUnregistered(agent);
+            }
+
+            // Deprecated variant, still handled in case the server only dispatches this one. The handling is
+            // idempotent, so being notified through both variants is harmless.
+            @Deprecated
+            @Override
             public void agentUnregistered(@NotNull SBuildAgent agent) {
-                    DockerInstance instance = findInstanceByAgent(agent);
+                handleAgentUnregistered(agent);
+            }
+
+            private void handleAgentUnregistered(@NotNull SBuildAgent agent) {
+                DockerInstance instance = findInstanceByAgent(agent);
                 if (instance != null) {
                     UUID agentRuntimeUuid = readAgentRuntimeUuid(agent);
                     if (agentRuntimeUuid != null) {
@@ -333,15 +346,26 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
         return errorInfo;
     }
 
+    // Deprecated variant, kept for callers still relying on it (its default implementation always returns false).
+    @Deprecated
     @Override
     public boolean canStartNewInstance(@Nonnull CloudImage image) {
+        return canStartNewInstanceWithDetails(image).isPositive();
+    }
+
+    @Nonnull
+    @Override
+    public CanStartNewInstanceResult canStartNewInstanceWithDetails(@Nonnull CloudImage image) {
         return lock.call(() -> {
             if (errorInfo != null) {
                 LOG.debug("Cloud client in error state, cannot start new instance.");
                 // The cloud client is currently in an error status. Wait for it to be cleared.
-                return false;
+                return CanStartNewInstanceResult.no("Cloud profile is in error state.");
             }
-            return clientFacade != null && state == State.READY && ((DockerImage) image).canStartNewInstance();
+            if (clientFacade == null || state != State.READY) {
+                return CanStartNewInstanceResult.no("Cloud profile is not ready.");
+            }
+            return ((DockerImage) image).canStartNewInstance();
         });
     }
 
@@ -375,7 +399,7 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
         DockerInstance instance = lock.call(() -> {
             DockerInstance instanceToStart = null;
 
-            if (!canStartNewInstance(image)) {
+            if (!canStartNewInstanceWithDetails(image).isPositive()) {
                 // The Cloud API explicitly gives the possibility to reject a start request if we are not willing to
                 // do so, with a corresponding exception.
                 throw new QuotaException("Cannot start new instance.");

@@ -1,12 +1,12 @@
 package run.var.teamcity.cloud.docker;
 
+import org.openjdk.nashorn.api.scripting.NashornScriptEngineFactory;
 import run.var.teamcity.cloud.docker.util.DockerCloudUtils;
 import run.var.teamcity.cloud.docker.util.Node;
 
 import javax.annotation.Nonnull;
 import javax.script.Invocable;
 import javax.script.ScriptEngine;
-import javax.script.ScriptEngineManager;
 import javax.script.ScriptException;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,8 +20,6 @@ import java.nio.charset.StandardCharsets;
  * the cloud settings client.
  */
 public class DefaultDockerImageMigrationHandler implements DockerImageMigrationHandler {
-
-    private final static String JS_ENGINE = "nashorn";
 
     private final URL migrationScript;
 
@@ -46,9 +44,9 @@ public class DefaultDockerImageMigrationHandler implements DockerImageMigrationH
         // don't share state across invocations.
         try (Reader reader = new BufferedReader(new InputStreamReader(migrationScript.openStream(),
         StandardCharsets.UTF_8))) {
-            ScriptEngineManager engineManager = new ScriptEngineManager();
-            ScriptEngine engine =
-                    engineManager.getEngineByName(JS_ENGINE);
+            // The engine is instantiated directly rather than looked up through a ScriptEngineManager, since the
+            // lookup relies on the context class loader, which may not see the classes bundled with this plugin.
+            ScriptEngine engine = new NashornScriptEngineFactory().getScriptEngine();
             Invocable invocable = (Invocable) engine;
 
             // Makes available a global modules object.

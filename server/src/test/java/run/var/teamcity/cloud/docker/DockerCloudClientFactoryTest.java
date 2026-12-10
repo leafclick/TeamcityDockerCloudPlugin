@@ -1,5 +1,7 @@
 package run.var.teamcity.cloud.docker;
 
+import run.var.teamcity.cloud.docker.test.TestCloudImageParameters;
+import run.var.teamcity.cloud.docker.test.TestCloudClientParameters;
 import jetbrains.buildServer.clouds.CloudClientParameters;
 import jetbrains.buildServer.clouds.CloudImageParameters;
 import org.junit.Before;
@@ -46,7 +48,7 @@ public class DockerCloudClientFactoryTest {
     @Test
     public void createClient() {
 
-        CloudClientParameters clientParams = new CloudClientParameters();
+        TestCloudClientParameters clientParams = new TestCloudClientParameters();
 
         // 1. Populate the client parameters with our own configuration fields.
 
@@ -56,13 +58,10 @@ public class DockerCloudClientFactoryTest {
                 newBuilder("Test", Node.EMPTY_OBJECT).
                 build();
 
-        // 2. Add a set of TC cloud image parameters in the cloud client parameter map.
-        CloudImageParameters imageParams = new CloudImageParameters();
+        // 2. Create a set of TC cloud image parameters.
+        TestCloudImageParameters imageParams = new TestCloudImageParameters();
         imageParams.setParameter(CloudImageParameters.SOURCE_ID_FIELD, "Test");
         imageParams.setParameter(CloudImageParameters.AGENT_POOL_ID_FIELD, "0");
-
-        clientParams.setParameter(CloudImageParameters.SOURCE_IMAGES_JSON,
-                CloudImageParameters.collectionToJson(Collections.singleton(imageParams)));
 
         TestDockerImageConfigParser parser = testCloudSupport.getImageParser();
         parser.addConfig(imageConfig);
@@ -78,8 +77,7 @@ public class DockerCloudClientFactoryTest {
 
         fty.createNewClient(new TestCloudState(), clientParams);
 
-        // 4. Checks that the cloud image parameters instance from 3) have been imported in the image configuration,
-        // overriding the parameters from the client map.
+        // 4. Checks that the cloud image parameters instance from 3) have been imported in the image configuration.
         List<Collection<CloudImageParameters>> imagesParameters = parser.getImagesParametersList();
         assertThat(imagesParameters).hasSize(1);
         assertThat(TestUtils.areImageParametersEqual(imagesParameters.get(0), imageParamsCol)).isTrue();

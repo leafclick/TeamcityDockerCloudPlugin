@@ -574,7 +574,7 @@ public class DefaultDockerCloudClientTest {
         waitUntil(() -> (client.getLastDockerSyncTime().isPresent()));
 
         assertThat(client.getErrorInfo()).isNull();
-        assertThat(client.canStartNewInstance(image)).isTrue();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isTrue();
 
         TestDockerClientFacade clientFacade = testCloudSupport.getClientFacade();
 
@@ -584,13 +584,13 @@ public class DefaultDockerCloudClientTest {
         waitUntil(() -> (errorInfo = client.getErrorInfo()) != null);
 
         assertThat(errorInfo.getDetailedMessage().contains(exception.getMessage()));
-        assertThat(client.canStartNewInstance(image)).isFalse();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isFalse();
 
         clientFacade.setFailOnAccessException(null);
 
         waitUntil(() -> (client.getErrorInfo() == null));
 
-        assertThat(client.canStartNewInstance(image)).isTrue();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isTrue();
     }
 
     @Test
@@ -636,11 +636,11 @@ public class DefaultDockerCloudClientTest {
 
         client.startNewInstance(image, userData);
 
-        assertThat(client.canStartNewInstance(image)).isTrue();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isTrue();
 
         client.startNewInstance(image, userData);
 
-        assertThat(client.canStartNewInstance(image)).isFalse();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isFalse();
     }
 
     @Test
@@ -733,7 +733,7 @@ public class DefaultDockerCloudClientTest {
 
         waitUntil(() -> instance.getStatus() == InstanceStatus.RUNNING);
 
-        assertThat(client.canStartNewInstance(image)).isFalse();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isFalse();
         assertThatExceptionOfType(QuotaException.class).isThrownBy(() -> client.startNewInstance(image, userData));
     }
 
@@ -776,12 +776,12 @@ public class DefaultDockerCloudClientTest {
         waitUntil(() -> instance.getStatus() == InstanceStatus.ERROR);
 
         // No new instance can be started for this image as long as a failed instance exists.
-        assertThat(client.canStartNewInstance(image)).isFalse();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isFalse();
 
         // On next sync, instances in error state should be cleaned up. New instances may be started.
         waitUntil(() -> image.getInstances().isEmpty());
 
-        assertThat(client.canStartNewInstance(image)).isTrue();
+        assertThat(client.canStartNewInstanceWithDetails(image).isPositive()).isTrue();
     }
 
     @Test
@@ -1031,7 +1031,7 @@ public class DefaultDockerCloudClientTest {
         DockerImage image = images.iterator().next();
         waitUntil(() -> {
             assertThat(client.getErrorInfo()).isNull();
-            return client.canStartNewInstance(image);
+            return client.canStartNewInstanceWithDetails(image).isPositive();
         });
 
         return image;

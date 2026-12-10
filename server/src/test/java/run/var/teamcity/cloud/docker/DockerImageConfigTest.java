@@ -1,5 +1,6 @@
 package run.var.teamcity.cloud.docker;
 
+import run.var.teamcity.cloud.docker.test.TestCloudImageParameters;
 import jetbrains.buildServer.clouds.CloudImageParameters;
 import jetbrains.buildServer.serverSide.InvalidProperty;
 import org.junit.Test;
@@ -73,14 +74,11 @@ public class DockerImageConfigTest {
     public void fromValidConfigMap() {
         Map<String, String> params = new HashMap<>();
 
-        CloudImageParameters imageParameters = new CloudImageParameters();
+        TestCloudImageParameters imageParameters = new TestCloudImageParameters();
         imageParameters.setParameter(CloudImageParameters.SOURCE_ID_FIELD, "TestProfile");
         imageParameters.setParameter(CloudImageParameters.AGENT_POOL_ID_FIELD, "42");
 
         Collection<CloudImageParameters> cloudImageParameters = Collections.singleton(imageParameters);
-
-        params.put(CloudImageParameters.SOURCE_IMAGES_JSON,
-                CloudImageParameters.collectionToJson(cloudImageParameters));
 
         DockerImageConfig imageConfig = DockerImageConfigBuilder.
                 newBuilder("TestProfile", Node.EMPTY_OBJECT).

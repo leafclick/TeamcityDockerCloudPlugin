@@ -3,7 +3,6 @@ package run.var.teamcity.cloud.docker.web;
 import com.intellij.openapi.diagnostic.Logger;
 import jetbrains.buildServer.serverSide.AgentCannotBeRemovedException;
 import jetbrains.buildServer.serverSide.BuildAgentManager;
-import jetbrains.buildServer.serverSide.BuildAgentManagerEx;
 import jetbrains.buildServer.serverSide.BuildServerAdapter;
 import jetbrains.buildServer.serverSide.SBuildAgent;
 import jetbrains.buildServer.serverSide.SBuildServer;
@@ -365,12 +364,8 @@ public class DefaultAgentHolderTestManager implements AgentHolderTestManager {
     private void cleanUpTestAgents() {
 
         BuildAgentManager agentMgr = buildServer.getBuildAgentManager();
-        List<? extends SBuildAgent> agents;
-        if (agentMgr instanceof BuildAgentManagerEx) {
-            agents = ((BuildAgentManagerEx) agentMgr).getUnregisteredAgents(true);
-        } else {
-            agents = agentMgr.getUnregisteredAgents();
-        }
+        // Include unauthorized agents.
+        List<? extends SBuildAgent> agents = agentMgr.getUnregisteredAgents(true);
         for (SBuildAgent agent : agents) {
             String uuidStr = DockerCloudUtils.getEnvParameter(agent, DockerCloudUtils.ENV_TEST_INSTANCE_ID);
             UUID instanceUuid = DockerCloudUtils.tryParseAsUUID(uuidStr);

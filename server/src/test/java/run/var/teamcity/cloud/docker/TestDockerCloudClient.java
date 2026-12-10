@@ -1,5 +1,6 @@
 package run.var.teamcity.cloud.docker;
 
+import jetbrains.buildServer.clouds.CanStartNewInstanceResult;
 import jetbrains.buildServer.clouds.CloudErrorInfo;
 import jetbrains.buildServer.clouds.CloudException;
 import jetbrains.buildServer.clouds.CloudImage;
@@ -92,7 +93,7 @@ public class TestDockerCloudClient implements DockerCloudClient {
     }
 
     @Override
-    public boolean canStartNewInstance(@NotNull CloudImage image) {
+    public CanStartNewInstanceResult canStartNewInstanceWithDetails(@NotNull CloudImage image) {
         throw new UnsupportedOperationException("Not a real cloud client.");
     }
 

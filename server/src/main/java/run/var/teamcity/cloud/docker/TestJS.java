@@ -1,5 +1,6 @@
 package run.var.teamcity.cloud.docker;
 
+import org.openjdk.nashorn.api.scripting.NashornScriptEngineFactory;
 import run.var.teamcity.cloud.docker.util.DockerCloudUtils;
 import run.var.teamcity.cloud.docker.util.EditableNode;
 import run.var.teamcity.cloud.docker.util.Node;
@@ -7,8 +8,6 @@ import run.var.teamcity.cloud.docker.util.Node;
 import javax.script.Invocable;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
-import javax.script.ScriptEngineFactory;
-import javax.script.ScriptEngineManager;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.net.URL;
@@ -20,9 +19,7 @@ public class TestJS {
 
         URL url = new URL("file:///tmp/test.txt");
         System.out.println(DockerCloudUtils.readUTF8String(url.openStream()));
-        ScriptEngineManager engineManager = new ScriptEngineManager();
-        ScriptEngine engine =
-                engineManager.getEngineByName("nashorn");
+        ScriptEngine engine = new NashornScriptEngineFactory().getScriptEngine();
         Invocable invocable = (Invocable) engine;
 
         System.out.println(engine.getFactory().getParameter("THREADING"));

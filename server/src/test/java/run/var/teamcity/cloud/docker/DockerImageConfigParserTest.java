@@ -1,5 +1,6 @@
 package run.var.teamcity.cloud.docker;
 
+import run.var.teamcity.cloud.docker.test.TestCloudImageParameters;
 import jetbrains.buildServer.clouds.CloudImageParameters;
 import org.junit.Before;
 import org.junit.Test;
@@ -118,11 +119,11 @@ public class DockerImageConfigParserTest {
 
     @Test
     public void agentPoolId() {
-        CloudImageParameters imageParams1 = new CloudImageParameters();
+        TestCloudImageParameters imageParams1 = new TestCloudImageParameters();
         imageParams1.setParameter(CloudImageParameters.SOURCE_ID_FIELD, "TestProfile");
         imageParams1.setParameter(CloudImageParameters.AGENT_POOL_ID_FIELD, "42");
 
-        CloudImageParameters imageParams2 = new CloudImageParameters();
+        TestCloudImageParameters imageParams2 = new TestCloudImageParameters();
         imageParams2.setParameter(CloudImageParameters.SOURCE_ID_FIELD, "AnotherTestProfile");
         imageParams2.setParameter(CloudImageParameters.AGENT_POOL_ID_FIELD, "0");
 

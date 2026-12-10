@@ -164,22 +164,8 @@ public class TestBuildAgentConfiguration implements BuildAgentConfiguration {
     }
 
     @Deprecated
-    @NotNull
-    @Override
-    public Map<String, String> getAgentParameters() {
-        throw new UnsupportedOperationException("Not a real agent.");
-    }
-
-    @Deprecated
     @Override
     public void addCustomProperty(@NotNull String s, @NotNull String s1) {
-        throw new UnsupportedOperationException("Not a real agent.");
-    }
-
-    @Deprecated
-    @Nullable
-    @Override
-    public String getEnv(@NotNull String s) {
         throw new UnsupportedOperationException("Not a real agent.");
     }
 

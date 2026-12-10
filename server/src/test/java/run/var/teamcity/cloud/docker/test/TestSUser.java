@@ -406,4 +406,34 @@ public class TestSUser implements SUser {
         projectPermissions.put(projectId, permissions);
         return this;
     }
+
+    @Override
+    public jetbrains.buildServer.serverSide.auth.Permissions getPermissionsGrantedForAnyOfProjects(java.util.Collection<java.lang.String> arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean hasAllPermissionsOf(jetbrains.buildServer.serverSide.auth.AuthorityHolder arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void hideProjects(java.util.Collection<java.lang.String> arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean isGuest() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean isPermissionGrantedForAnyOfProjects(java.util.Collection<java.lang.String> arg0, jetbrains.buildServer.serverSide.auth.Permission arg1) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void removeRule(jetbrains.buildServer.notification.NotificationRule rule) {
+        throw new UnsupportedOperationException("Not a real user.");
+    }
 }

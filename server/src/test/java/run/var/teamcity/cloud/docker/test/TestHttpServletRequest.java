@@ -377,4 +377,19 @@ public class TestHttpServletRequest implements HttpServletRequest {
         parameters.forEach((key, value) -> this.parameters.put(key, new String[]{value}));
         return this;
     }
+
+    @Override
+    public java.lang.String changeSessionId() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public long getContentLengthLong() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public <T extends javax.servlet.http.HttpUpgradeHandler> T upgrade(java.lang.Class<T> arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
 }

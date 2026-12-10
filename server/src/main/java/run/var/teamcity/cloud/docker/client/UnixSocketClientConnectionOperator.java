@@ -38,7 +38,7 @@ class UnixSocketClientConnectionOperator implements HttpClientConnectionOperator
         AFUNIXSocket sock = AFUNIXSocket.newInstance();
 
         conn.bind(sock);
-        sock.connect(new AFUNIXSocketAddress(socketFile.toFile(), 0));
+        sock.connect(AFUNIXSocketAddress.of(socketFile.toFile()));
         conn.bind(sock);
         // Setup the read timeout. Write timeout are also available on unix domain socket, but the junixsocket API does
         // not supports them.

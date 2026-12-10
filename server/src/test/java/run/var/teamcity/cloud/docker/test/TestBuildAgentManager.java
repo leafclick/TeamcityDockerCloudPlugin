@@ -115,4 +115,15 @@ public class TestBuildAgentManager implements BuildAgentManager {
         unregisteredAgents.add(agent);
         return this;
     }
+
+    @Override
+    public java.util.Map<jetbrains.buildServer.serverSide.BuildAgentManager.AgentGroup, java.lang.Integer> getAgentStats() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends jetbrains.buildServer.serverSide.SBuildAgent> java.util.List<T> getUnregisteredAgents(boolean includeUnauthorized) {
+        return (List<T>) unregisteredAgents;
+    }
 }

@@ -1,44 +1,20 @@
-import org.gradle.api.tasks.bundling.Zip
-import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.jvm.tasks.Jar
-
-val javaCompile = tasks.getByName("compileJava") as JavaCompile
-javaCompile.apply {
-    sourceCompatibility = "1.6"
-    targetCompatibility = "1.6"
-    if (project.hasProperty("rt6jar")) {
-        options.compilerArgs.add("-Xbootclasspath:${project.properties.get("rt6jar")}")
-    }
-    options.encoding = "UTF-8"
-}
-
-val javaCompileTest = tasks.getByName("compileTestJava") as JavaCompile
-javaCompileTest.apply {
-    sourceCompatibility = "1.8"
-    targetCompatibility = "1.8"
-    if (project.hasProperty("rt8jar")) {
-        options.compilerArgs.add("-Xbootclasspath:${project.properties.get("rt8jar")}")
-    }
-    options.encoding = "UTF-8"
-}
+val serverApiVersion = extra.get("serverApiVersion") as String
 
 dependencies {
-    compile("com.kohlschutter.junixsocket:junixsocket-common:2.0.4")
-    add("provided", "org.jetbrains.teamcity:agent-api:${extra.get("serverApiVersion")}")
-    add("provided", "org.jetbrains.teamcity:cloud-shared:${extra.get("serverApiVersion")}")
+    "provided"("org.jetbrains.teamcity:agent-api:$serverApiVersion")
+    "provided"("org.jetbrains.teamcity:cloud-shared:$serverApiVersion")
 }
 
-val jar = tasks.getByPath("jar") as Jar
+tasks.named<Jar>("jar") {
+    archiveBaseName.set("docker-cloud-agent")
+}
 
-jar.baseName = "docker-cloud-agent"
+tasks.register<Zip>("tcdist") {
+    archiveBaseName.set("docker-cloud-agent")
 
-task<Zip>("tcdist") {
-    baseName = "docker-cloud-agent"
-
-    dependsOn("jar")
     into("lib") {
-        from(tasks.getByName("jar"))
-        from(project(":agent").configurations.runtime)
+        from(tasks.named("jar"))
+        from(configurations.named("runtimeClasspath"))
     }
     from("teamcity-plugin.xml")
 }

@@ -11,16 +11,17 @@ This cloud provider also has built-in support for Official TeamCity agent images
 according to your TeamCity version.
 
 ## Requirements
-- TeamCity 10.x or greater.
+- TeamCity 2026.3 or greater (built against the TeamCity 2026.3 Open API).
+- Java 21 or greater for the TeamCity server and build agents (already required by TeamCity itself).
 - A Docker daemon accessible through either TCP, Unix Socket, or Windows name pipe and supporting the remote API v1.24 
-(Engine version 1.12.x).
+(Engine version 1.12.x) or greater.
 
 Browser requirements are the same than TeamCity itself (IE9+ or recent version of Firefox/Chrome/Safari/Opera/Edge).
 
 ## Quick start
 1. Upload the plugin archive using the "_Administration_ | _Plugin List_" section of your TeamCity instance, or copy it
 to the _plugins_ subfolder in the TeamCity Data Directory.
-2. Access the cloud configuration page for your project ("_Administration_ | &lt;_Your Project_&gt; | _Cloud Profiles_") and add a new cloud profile using _Docker_ as Cloud type (for TeamCity 10.x, the cloud configuration page is located at the top level of the Administration section).
+2. Access the cloud configuration page for your project ("_Administration_ | &lt;_Your Project_&gt; | _Cloud Profiles_") and add a new cloud profile using _Docker_ as Cloud type.
 3. Configure the access settings to your Docker instance.
 4. Register and configure a Docker image hosting the build agent. You can test the image directly from the same configuration page.
 
@@ -31,11 +32,13 @@ images are usable without any additional configuration, but you may need to tune
 For the latest information on the development of the plugin, and access to preview versions, visit the project's Gitter [chatroom](https://gitter.im/TeamcityDockerCloudPlugin/Lobby).
 
 ## Build
-This project uses Gradle [Kotlin](https://kotlinlang.org/) scripts to build and package the plugin. To create the plugin archive simple run the
-<code>tcDist</code> task using the provided gradle wrapper:
+This project uses Gradle [Kotlin](https://kotlinlang.org/) scripts to build and package the plugin. Building requires
+a JDK 21 or newer, as well as [Node.js](https://nodejs.org/) and [Yarn 1.x](https://classic.yarnpkg.com/) for the web
+frontend (a custom Yarn executable can be specified with <code>-Pyarn.exec.path=...</code>).
+To create the plugin archive simply run the <code>tcdist</code> task using the provided gradle wrapper:
 
 ```bash
-./gradlew tcDist
+./gradlew tcdist
 ```
 
 For more information about building and testing please check the [Wiki](https://github.com/JeanRev/TeamcityDockerCloudPlugin/wiki).
@@ -50,6 +53,7 @@ This plugin bundles the following third-party libraries:
 - [Jackson](http://wiki.fasterxml.com/JacksonHome), a fast and lightweight JSON processor ([Apache License](http://www.apache.org/licenses/LICENSE-2.0)).
 - [Apache HttpComponents](http://hc.apache.org/httpcomponents-client-ga/) Java HTTP client ([Apache License](http://www.apache.org/licenses/LICENSE-2.0)).
 - [junixsocket](https://github.com/kohlschutter/junixsocket), Unix domain sockets for Java ([Apache License](http://www.apache.org/licenses/LICENSE-2.0)).
+- [OpenJDK Nashorn](https://github.com/openjdk/nashorn), a JavaScript engine for the JVM ([GPL v2 with Classpath Exception](https://openjdk.org/legal/gplv2+ce.html)).
 - [xterm.js](http://xtermjs.org/), a terminal front in Javascript ([MIT License](https://opensource.org/licenses/MIT))
 - [clipboard.js](https://clipboardjs.com/), clipboard manager for Javascript ([MIT License](https://opensource.org/licenses/MIT))
 - [ua-parser.js](http://faisalman.github.io/ua-parser-js/), a lightweight User-Agent parser for Javascript ([MIT License](https://opensource.org/licenses/MIT)).

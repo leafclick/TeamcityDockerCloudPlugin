@@ -407,7 +407,7 @@ public class TestSBuildServer implements SBuildServer {
 
     public TestSBuildServer notifyAgentUnregistered(TestSBuildAgent agent) {
         for (BuildServerListener listener : buildListeners) {
-            listener.agentUnregistered(agent);
+            listener.agentUnregistered(agent, "Test unregistration.");
         }
         return this;
     }
@@ -418,5 +418,15 @@ public class TestSBuildServer implements SBuildServer {
 
     public TestBuildAgentManager getTestBuildAgentManager() {
         return buildAgentManager;
+    }
+
+    @Override
+    public <T extends jetbrains.buildServer.TeamCityExtension, CONTEXT, TARGET> jetbrains.buildServer.StampedExtensionsSupplier<CONTEXT, TARGET> getStampedExtensionsSupplier(java.lang.Class<T> arg0, java.util.function.Function<jetbrains.buildServer.StampedExtensionsSupplier.StoredData<CONTEXT, java.util.Collection<T>>, TARGET> arg1) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public List<SRunningBuild> getRunningBuilds(@Nullable User user, @Nullable jetbrains.buildServer.serverSide.SBuildType buildType) {
+        throw new UnsupportedOperationException("Not a real build server.");
     }
 }

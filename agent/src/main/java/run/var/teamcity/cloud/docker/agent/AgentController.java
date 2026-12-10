@@ -5,7 +5,6 @@ import jetbrains.buildServer.agent.BuildAgentConfiguration;
 import jetbrains.buildServer.clouds.CloudInstanceUserData;
 import jetbrains.buildServer.log.Loggers;
 
-import javax.annotation.PostConstruct;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,8 +23,10 @@ public class AgentController {
         this.agentConfiguration = agentConfiguration;
     }
 
-    @PostConstruct
-    void init() {
+    /**
+     * Initialization callback, declared as {@code init-method} in the Spring bean definition.
+     */
+    public void init() {
 
         Map<String, String> env = agentConfiguration.getBuildParameters().getEnvironmentVariables();
 

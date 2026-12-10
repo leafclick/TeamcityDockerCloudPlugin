@@ -34,4 +34,9 @@ public class TestCloudState implements CloudState {
     public List<String> getStartedInstances(@Nonnull String imageId) {
         return Collections.emptyList();
     }
+
+    @Override
+    public java.lang.String getProjectId() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
 }

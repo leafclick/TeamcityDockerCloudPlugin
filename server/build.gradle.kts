@@ -1,21 +1,16 @@
-import org.gradle.api.tasks.testing.Test
-
 import com.spotify.docker.client.DefaultDockerClient
 import com.spotify.docker.client.DockerCertificates
 import com.spotify.docker.client.DockerClient
-
-import java.nio.file.Paths
 import com.spotify.docker.client.messages.RegistryAuth
-import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.jvm.tasks.Jar
+import java.nio.file.Paths
 
 buildscript {
     repositories {
-        jcenter()
+        mavenCentral()
     }
 
     dependencies {
-        classpath("com.spotify:docker-client:8.3.1")
+        classpath("com.spotify:docker-client:8.16.0")
     }
 }
 
@@ -36,27 +31,32 @@ val dockerTestInstancesProps = mutableMapOf<String, String>()
 listOf(dockerHubTestRepo, dockerHubTestUser, dockerHubTestPwd, unixSocketInstanceProp, tcpInstance_1_12Prop,
         tcpInstanceLatestProp, tcpTlsInstanceProp, npipeInstanceProp, registryInstanceProp, dockerCertPath)
         .filter { project.hasProperty(it) }
-        .forEach { dockerTestInstancesProps.put(it, project.properties[it] as String) }
+        .forEach { dockerTestInstancesProps[it] = project.properties[it] as String }
+
+val serverApiVersion = extra.get("serverApiVersion") as String
 
 dependencies {
-    compile("com.kohlschutter.junixsocket:junixsocket-common:2.0.4")
-    compile("com.kohlschutter.junixsocket:junixsocket-native-common:2.0.4")
-    compile("org.apache.httpcomponents:httpclient:4.5.2")
-    compile("org.glassfish.jersey.core:jersey-client:2.23.1")
-    compile("org.glassfish.jersey.media:jersey-media-json-jackson:2.23.1")
-    compile("org.glassfish.jersey.connectors:jersey-apache-connector:2.23.1")
-    add("provided", "org.jetbrains.teamcity:cloud-interface:${extra.get("serverApiVersion")}")
-    add("provided", "org.jetbrains.teamcity:server-api:${extra.get("serverApiVersion")}")
-    add("provided", "org.jetbrains.teamcity.internal:server:${extra.get("serverApiVersion")}")
-    add("provided", "javax.websocket:javax.websocket-api:1.1")
+    "implementation"("com.kohlschutter.junixsocket:junixsocket-common:2.11.1")
+    "implementation"("com.kohlschutter.junixsocket:junixsocket-native-common:2.11.1")
+    "implementation"("org.apache.httpcomponents:httpclient:4.5.2")
+    "implementation"("org.glassfish.jersey.core:jersey-client:2.23.1")
+    "implementation"("org.glassfish.jersey.media:jersey-media-json-jackson:2.23.1")
+    "implementation"("org.glassfish.jersey.connectors:jersey-apache-connector:2.23.1")
+    // Standalone JavaScript engine, used to run the image settings migration scripts (Nashorn was removed from the
+    // JDK in Java 15).
+    "implementation"("org.openjdk.nashorn:nashorn-core:15.7")
+    "provided"("org.jetbrains.teamcity:cloud-interface:$serverApiVersion")
+    "provided"("org.jetbrains.teamcity:server-api:$serverApiVersion")
+    "provided"("org.jetbrains.teamcity:server-web-api:$serverApiVersion")
+    "provided"("org.jetbrains.teamcity.internal:server:$serverApiVersion")
+    "provided"("javax.websocket:javax.websocket-api:1.1")
     // Required for tests using the cloud API to process JSON structures.
-    testCompile("com.google.code.gson:gson:2.8.0")
+    "testImplementation"("com.google.code.gson:gson:2.8.0")
 }
 
 val jsSrcDir: File = project.file("src/main/js")
 
-val processResources = tasks.getByPath("processResources") as ProcessResources
-processResources.apply {
+tasks.named<ProcessResources>("processResources") {
     into("run/var/teamcity/cloud/docker") {
         from(jsSrcDir.resolve("lib_shared")) {
             include("*.js")
@@ -64,41 +64,28 @@ processResources.apply {
     }
 }
 
-val jar = tasks.getByPath("jar") as Jar
-
-jar.baseName = "docker-cloud-server"
-
-jar.dependsOn("buildDockerCloudJS")
-
-
-jar.apply {
+tasks.named<Jar>("jar") {
+    archiveBaseName.set("docker-cloud-server")
+    dependsOn("buildDockerCloudJS")
     into("buildServerResources") {
         from(jsSrcDir.resolve("dist"))
         from(jsSrcDir.resolve("static"))
     }
 }
 
-val clean = tasks.getByPath("clean")
-
-clean.doLast {
+tasks.register<Delete>("cleanDockerCloudJS") {
     delete(jsSrcDir.resolve("dist"))
     delete(jsSrcDir.resolve("node_modules"))
     delete(jsSrcDir.resolve("test-results"))
 }
 
-tasks.withType<JavaCompile> {
-    sourceCompatibility = "1.8"
-    targetCompatibility = "1.8"
-    if (project.hasProperty("rt8jar")) {
-        options.compilerArgs.add("-Xbootclasspath:${project.properties.get("rt8jar")}")
-    }
-    options.encoding = "UTF-8"
+tasks.named("clean") {
+    dependsOn("cleanDockerCloudJS")
 }
 
 val cpuCountForTest = Math.max(1, Runtime.getRuntime().availableProcessors() / 2)
 
-val test = tasks.getByName("test") as Test
-test.apply {
+tasks.named<Test>("test") {
     group = "Verification"
     description = "Standard test suite."
 
@@ -109,10 +96,18 @@ test.apply {
     include("run/var/teamcity/cloud/docker/test/StandardTestSuite.class")
 }
 
-task<Test>("quickTest") {
+val testSourceSet = the<SourceSetContainer>()["test"]
+
+fun Test.useTestSourceSet() {
+    testClassesDirs = testSourceSet.output.classesDirs
+    classpath = testSourceSet.runtimeClasspath
+}
+
+tasks.register<Test>("quickTest") {
     group = "Verification"
     description = "Standard test suite, excluding long running tests."
 
+    useTestSourceSet()
     useJUnit()
 
     maxParallelForks = cpuCountForTest
@@ -120,16 +115,17 @@ task<Test>("quickTest") {
     include("run/var/teamcity/cloud/docker/test/QuickTestSuite.class")
 }
 
-task<Test>("dockerIT") {
+tasks.register<Test>("dockerIT") {
     group = "Verification"
     description = "Docker integration tests."
 
+    useTestSourceSet()
     useJUnit()
     mustRunAfter(":server:setupTestImages")
 
     maxParallelForks = cpuCountForTest
 
-    dockerTestInstancesProps.forEach { k, v -> systemProperty(k, v) }
+    dockerTestInstancesProps.forEach { (k, v) -> systemProperty(k, v) }
 
     val certPath = dockerTestInstancesProps[dockerCertPath]
     if (certPath != null) {
@@ -142,16 +138,17 @@ task<Test>("dockerIT") {
     include("run/var/teamcity/cloud/docker/test/DockerTestSuite.class")
 }
 
-task<Test>("windowsDaemonTest") {
+tasks.register<Test>("windowsDaemonTest") {
     group = "Verification"
     description = "Docker integration tests for the Windows daemon."
 
+    useTestSourceSet()
     useJUnit()
     mustRunAfter(":server:setupTestImages")
 
     maxParallelForks = cpuCountForTest
 
-    dockerTestInstancesProps.forEach { k, v -> systemProperty(k, v) }
+    dockerTestInstancesProps.forEach { (k, v) -> systemProperty(k, v) }
 
     include("run/var/teamcity/cloud/docker/test/WindowsDaemonTestSuite.class")
 }
@@ -159,24 +156,33 @@ task<Test>("windowsDaemonTest") {
 val yarnExecPath: String = if (project.hasProperty(yarnExecPathProp)) project.properties[yarnExecPathProp]
         .toString() else "yarn"
 
+val snapshotVersion = extra.get("snapshotVersion") as Boolean
 
-task("installDockerCloudJS").doFirst({
-    run(jsSrcDir, yarnExecPath, "install", "--frozen-lockfile")
-})
-
-task("testDockerCloudJS").doFirst({
-    run(jsSrcDir, yarnExecPath, "test")
-}).dependsOn("installDockerCloudJS")
-
-task("buildDockerCloudJS").doFirst({
-    val cmd = mutableListOf(yarnExecPath, "build")
-    if (!(ext.get("snapshotVersion") as Boolean)) {
-        cmd.add("-p")
+tasks.register("installDockerCloudJS") {
+    doFirst {
+        run(jsSrcDir, yarnExecPath, "install", "--frozen-lockfile")
     }
-    run(jsSrcDir, *cmd.toTypedArray())
-}).dependsOn("installDockerCloudJS")
+}
 
-val setupTestImages = task("setupTestImages") {
+tasks.register("testDockerCloudJS") {
+    dependsOn("installDockerCloudJS")
+    doFirst {
+        run(jsSrcDir, yarnExecPath, "test")
+    }
+}
+
+tasks.register("buildDockerCloudJS") {
+    dependsOn("installDockerCloudJS")
+    doFirst {
+        val cmd = mutableListOf(yarnExecPath, "build")
+        if (!snapshotVersion) {
+            cmd.add("-p")
+        }
+        run(jsSrcDir, *cmd.toTypedArray())
+    }
+}
+
+tasks.register("setupTestImages") {
 
     description = "Setup the Docker-In-Docker testbed."
 
@@ -222,7 +228,7 @@ fun buildTestImage(dockerURI: String, tls: Boolean = false) {
     val clientBuilder = DefaultDockerClient.builder().uri(dockerURI)
 
     if (tls) {
-        clientBuilder.dockerCertificates(DockerCertificates(Paths.get(dockerTestInstancesProps[dockerCertPath])))
+        clientBuilder.dockerCertificates(DockerCertificates(Paths.get(dockerTestInstancesProps[dockerCertPath]!!)))
     }
 
     val client = clientBuilder.build()
@@ -236,7 +242,7 @@ fun pushTestImageToRegistry(dockerURI: String, registry: String) {
     val client = DefaultDockerClient.builder().uri(dockerURI).build()
 
     val auth = RegistryAuth.builder().username("gradle").password("123").build()
-    val target = registry + "/" + testImage
+    val target = "$registry/$testImage"
     client.use {
         it.tag(testImage, target)
         it.push(target, auth)

@@ -199,4 +199,9 @@ public class TestHttpServletResponse implements HttpServletResponse {
     public String getWrittenResponse() {
         return writer.toString();
     }
+
+    @Override
+    public void setContentLengthLong(long arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
 }

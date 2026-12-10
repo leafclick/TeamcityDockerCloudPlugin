@@ -29,16 +29,6 @@ public class TestWebControllerManager implements WebControllerManager {
         throw new UnsupportedOperationException("Not a real manager.");
     }
 
-    @Override
-    public void addPageExtension(jetbrains.buildServer.web.openapi.WebPlace addTo, jetbrains.buildServer.web.openapi.WebExtension extension) {
-        throw new UnsupportedOperationException("Not a real manager.");
-    }
-
-    @Override
-    public void removePageExtension(jetbrains.buildServer.web.openapi.WebPlace removeFrom, jetbrains.buildServer.web.openapi.WebExtension extension) {
-        throw new UnsupportedOperationException("Not a real manager.");
-    }
-
     @Nonnull
     @Override
     public PagePlace getPlaceById(@Nonnull PlaceId pagePlaceId) {

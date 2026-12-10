@@ -1,6 +1,7 @@
 package run.var.teamcity.cloud.docker;
 
 import com.intellij.openapi.diagnostic.Logger;
+import jetbrains.buildServer.clouds.CanStartNewInstanceResult;
 import jetbrains.buildServer.clouds.CloudErrorInfo;
 import jetbrains.buildServer.clouds.CloudImage;
 import jetbrains.buildServer.clouds.InstanceStatus;
@@ -134,9 +135,10 @@ public class DockerImage implements CloudImage {
     /**
      * Checks if new instances can be created for this image.
      *
-     * @return {@code true} if new instances can be created for this image, {@code false} otherwise.
+     * @return the check result, including the reason why no new instance can be created when negative
      */
-    public boolean canStartNewInstance() {
+    @Nonnull
+    public CanStartNewInstanceResult canStartNewInstance() {
         return lock.call(() -> {
             int maxInstanceCount = config.getMaxInstanceCount();
             int usedInstance = 0;
@@ -146,13 +148,17 @@ public class DockerImage implements CloudImage {
                     // At least one instance is in an error state. Wait until the error state is cleared or the
                     // instance disposed.
                     LOG.debug(this + ": at least one instance in error state, cannot start new instance.");
-                    return false;
+                    return CanStartNewInstanceResult.no("At least one instance of this image is in error state.");
                 } else if (status != InstanceStatus.STOPPED) {
                     usedInstance++;
                 }
             }
 
-            return maxInstanceCount == -1 || usedInstance < maxInstanceCount;
+            if (maxInstanceCount == -1 || usedInstance < maxInstanceCount) {
+                return CanStartNewInstanceResult.yes();
+            }
+            return CanStartNewInstanceResult.no(CanStartNewInstanceResult.DEFAULT_NEGATIVE_REASON,
+                    CanStartNewInstanceResult.ReasonType.QUOTA_LIMIT_REACHED);
         });
     }
 

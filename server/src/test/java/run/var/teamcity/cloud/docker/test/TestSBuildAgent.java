@@ -405,11 +405,6 @@ public class TestSBuildAgent implements BuildAgentEx, BuildAgentInit {
     }
 
     @Override
-    public boolean stopBuild() {
-        throw new UnsupportedOperationException("Not a real agent.");
-    }
-
-    @Override
     public <T> T getRemoteInterface(@Nonnull Class<T> aClass) {
         throw new UnsupportedOperationException("Not a real agent.");
     }
@@ -432,5 +427,130 @@ public class TestSBuildAgent implements BuildAgentEx, BuildAgentInit {
     public TestSBuildAgent configurationParameter(String key, String value) {
         configurationParameters.put(key, value);
         return this;
+    }
+
+    @Override
+    public void buildStartedOnAgent(jetbrains.buildServer.serverSide.SRunningBuild arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean canStartBuildIfAgentOutdated() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void clearSpecialState(jetbrains.buildServer.serverSide.BuildAgentSpecialState arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.util.Set<java.lang.String> getAvailableRunTypeIds() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public jetbrains.buildServer.serverSide.impl.agent.RemoteAgentConnection getConnection() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public int getCpuCount() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.lang.String getCurrentAgentPluginsSignature() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.lang.String getCurrentAgentVersion() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.util.Date getLastFinishedBuildDateOnAgent(java.util.Date arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.lang.Long getLastSuccessfulPingTime() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public int getParametersChangedCounter() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public jetbrains.buildServer.serverSide.BuildAgentSpecialState getSpecialState() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean hasRegisteredOnThisNode() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void incrementParametersChangedCounter() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void initAgentTypeId(int arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean isCloudAgent() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean isFakeAgent() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public java.lang.Boolean isLocalFast() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean isRemoved() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void markAsRemoved() {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void setPingCode(java.lang.String arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void statusRestored(boolean arg0, java.lang.String arg1) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public boolean stopBuild(jetbrains.buildServer.serverSide.SRunningBuild arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void updateCommunicationTimestampInMemory(java.util.Date arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
+    }
+
+    @Override
+    public void updatePingCodeFromDatabase(java.lang.String arg0) {
+        throw new UnsupportedOperationException("Not implemented.");
     }
 }
