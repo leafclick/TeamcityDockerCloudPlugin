@@ -33,6 +33,8 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.AbstractMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
@@ -78,6 +80,7 @@ public class TestDockerClient implements DockerClient {
     public static URI TEST_CLIENT_URI = URI.create("tcp://not.a.real.docker.client:0000");
     private boolean closed = false;
     private DockerClientException failOnAccessException = null;
+    private DockerClientException putArchiveFailure = null;
     private DockerAPIVersion supportedAPIVersion = null;
     private DockerAPIVersion minAPIVersion = null;
     private DockerAPIVersion apiVersion;
@@ -189,6 +192,26 @@ public class TestDockerClient implements DockerClient {
 
             container.running(true);
         });
+    }
+
+    @Override
+    public void putArchive(@Nonnull String containerId, @Nonnull String path, @Nonnull byte[] tarArchive) {
+        lock.run(() -> {
+            checkForFailure();
+            if (putArchiveFailure != null) {
+                throw putArchiveFailure;
+            }
+            Container container = containers.get(containerId);
+            if (container == null) {
+                throw new NotFoundException("No such container: " + containerId);
+            }
+            container.archive(path, tarArchive);
+        });
+    }
+
+    public TestDockerClient failOnPutArchive(DockerClientException exception) {
+        lock.run(() -> putArchiveFailure = exception);
+        return this;
     }
 
     @Nonnull
@@ -364,6 +387,11 @@ public class TestDockerClient implements DockerClient {
             testImage.getEnv().entrySet().stream().
                     map(entry -> entry.getKey() + "=" + entry.getValue()).
                     forEach(env::add);
+
+            if (!testImage.getVolumes().isEmpty()) {
+                EditableNode volumes = imageConfig.getOrCreateObject("Volumes");
+                testImage.getVolumes().forEach(volumes::getOrCreateObject);
+            }
 
             return inspectNode.saveNode();
         });
@@ -778,6 +806,7 @@ public class TestDockerClient implements DockerClient {
         private volatile TestImage image;
         private volatile boolean running;
         private volatile Instant creationTimestamp = Instant.now();
+        private final List<Map.Entry<String, byte[]>> archives = new CopyOnWriteArrayList<>();
 
         public TestImage getImage() {
             return image;
@@ -836,6 +865,18 @@ public class TestDockerClient implements DockerClient {
         public Container creationTimestamp(Instant creationTimestamp) {
             this.creationTimestamp = creationTimestamp;
             return this;
+        }
+
+        public Container archive(String path, byte[] tarArchive) {
+            archives.add(new AbstractMap.SimpleImmutableEntry<>(path, tarArchive.clone()));
+            return this;
+        }
+
+        /**
+         * Archives extracted in this container, in order: target path and tar archive content.
+         */
+        public List<Map.Entry<String, byte[]>> getArchives() {
+            return archives;
         }
 
         public TestStreamHandlerFactory getLogStreamHandler() {

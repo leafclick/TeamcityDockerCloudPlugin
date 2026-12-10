@@ -86,6 +86,20 @@ public interface DockerClient extends Closeable {
     void startContainer(@Nonnull String containerId);
 
     /**
+     * Extracts a tar archive into a directory of the container with the given id. The container does not need to be
+     * running: this is typically used to provision files in a newly created container before starting it.
+     *
+     * @param containerId the container id
+     * @param path the path of the directory in the container in which the archive will be extracted, the directory
+     * must exist
+     * @param tarArchive the content of the tar archive
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws DockerClientException if an error occurred while communicating with the daemon
+     */
+    void putArchive(@Nonnull String containerId, @Nonnull String path, @Nonnull byte[] tarArchive);
+
+    /**
      * Creates a service with the given service specification.
      *
      * @param serviceSpec the service specification

@@ -1,11 +1,11 @@
 package run.var.teamcity.cloud.docker;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.intellij.openapi.diagnostic.Logger;
 import run.var.teamcity.cloud.docker.client.BadRequestException;
 import run.var.teamcity.cloud.docker.client.ContainerAlreadyStoppedException;
 import run.var.teamcity.cloud.docker.client.DockerClient;
 import run.var.teamcity.cloud.docker.client.DockerClientConfig;
+import run.var.teamcity.cloud.docker.client.DockerClientException;
 import run.var.teamcity.cloud.docker.client.DockerRegistryCredentials;
 import run.var.teamcity.cloud.docker.client.NotFoundException;
 import run.var.teamcity.cloud.docker.client.StdioType;
@@ -21,9 +21,11 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -33,7 +35,7 @@ import java.util.stream.Collectors;
  */
 public class DefaultDockerClientFacade extends BaseDockerClientFacade {
 
-    private final static Logger LOG = LoggerFactory.getLogger(DefaultDockerClientFacade.class);
+    private final static Logger LOG = DockerCloudUtils.getLogger(DefaultDockerClientFacade.class);
 
     /**
      * State message for running containers.
@@ -81,6 +83,11 @@ public class DefaultDockerClientFacade extends BaseDockerClientFacade {
             List<String> warnings = containerNode.getArray("Warnings", Node.EMPTY_ARRAY).getArrayValues().
                     stream().map(Node::getAsString).collect(Collectors.toList());
 
+            Optional<AgentPluginArchive> agentPlugin = createAgentParameters.getAgentPlugin();
+            if (agentPlugin.isPresent()) {
+                installAgentPlugin(id, resolvedImage, imageInspect, agentPlugin.get());
+            }
+
             Node inspectNode = client.inspectContainer(id);
 
             String containerName = inspectNode.getAsString("Name");
@@ -93,6 +100,52 @@ public class DefaultDockerClientFacade extends BaseDockerClientFacade {
         } catch (NodeProcessingException e) {
             throw new DockerClientFacadeException("Failed to setup agent container.", e);
         }
+    }
+
+    /**
+     * Known locations of the agent plugins directory, as declared as volumes in the official TeamCity agent images
+     * (and thus in derived images).
+     */
+    private static final List<String> AGENT_PLUGINS_DIRS = Arrays.asList("/opt/buildagent/plugins",
+            "C:/BuildAgent/plugins");
+
+    private void installAgentPlugin(String containerId, String image, Node imageInspect,
+                                    AgentPluginArchive agentPlugin) {
+        Optional<String> pluginsDir = findAgentPluginsDir(imageInspect);
+        if (!pluginsDir.isPresent()) {
+            LOG.info("No known agent plugins directory declared in image " + image + " (expected one of " +
+                    AGENT_PLUGINS_DIRS + "), the agent plugin will not be pre-installed in container " +
+                    containerId + ".");
+            return;
+        }
+        try {
+            client.putArchive(containerId, pluginsDir.get(), agentPlugin.toTar());
+            LOG.info("Agent plugin " + agentPlugin + " installed in container " + containerId + " (" +
+                    pluginsDir.get() + ").");
+        } catch (DockerClientException e) {
+            // Not fatal: the agent will still be able to connect, but will need to be authorized manually to
+            // fetch the plugin.
+            LOG.warn("Failed to install agent plugin " + agentPlugin + " in container " + containerId + " (" +
+                    pluginsDir.get() + ").", e);
+        }
+    }
+
+    private Optional<String> findAgentPluginsDir(Node imageInspect) {
+        Node volumes = imageInspect.getObject("Config", Node.EMPTY_OBJECT).getObject("Volumes", Node.EMPTY_OBJECT);
+        for (String volume : volumes.getObjectValues().keySet()) {
+            String normalized = volume.replace('\\', '/');
+            while (normalized.length() > 1 && normalized.endsWith("/")) {
+                normalized = normalized.substring(0, normalized.length() - 1);
+            }
+            for (String pluginsDir : AGENT_PLUGINS_DIRS) {
+                // Windows paths are case insensitive.
+                boolean windowsPath = pluginsDir.matches("[A-Za-z]:/.*");
+                if (windowsPath ? pluginsDir.equalsIgnoreCase(normalized) : pluginsDir.equals(normalized)) {
+                    return Optional.of(volume);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private void pullIfRequired(String image, PullStrategy pullStrategy, PullStatusListener listener,

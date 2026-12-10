@@ -131,6 +131,11 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
     private final DockerImageNameResolver resolver;
 
     /**
+     * Provider of the agent plugin archive to be pre-installed in agent containers.
+     */
+    private final AgentPluginProvider agentPluginProvider;
+
+    /**
      * Our agent name generator extension UUID.
      */
     private final UUID agentNameGeneratorUuid = UUID.randomUUID();
@@ -144,12 +149,14 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
                              @Nonnull final List<DockerImageConfig> imageConfigs,
                              @Nonnull final DockerImageNameResolver resolver,
                              @Nonnull CloudState cloudState,
-                             @Nonnull final SBuildServer buildServer) {
+                             @Nonnull final SBuildServer buildServer,
+                             @Nonnull AgentPluginProvider agentPluginProvider) {
         DockerCloudUtils.requireNonNull(clientConfig, "Docker client configuration cannot be null.");
         DockerCloudUtils.requireNonNull(imageConfigs, "List of images cannot be null.");
         DockerCloudUtils.requireNonNull(resolver, "Image name resolver cannot be null.");
         DockerCloudUtils.requireNonNull(cloudState, "Cloud state cannot be null.");
         DockerCloudUtils.requireNonNull(buildServer, "Build server cannot be null.");
+        DockerCloudUtils.requireNonNull(agentPluginProvider, "Agent plugin provider cannot be null.");
 
         if (imageConfigs.isEmpty()) {
             throw new IllegalArgumentException("At least one image must be provided.");
@@ -157,6 +164,7 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
         this.cloudSupport = clientConfig.getCloudSupport();
         this.uuid = clientConfig.getUuid();
         this.resolver = resolver;
+        this.agentPluginProvider = agentPluginProvider;
         this.cloudState = cloudState;
         this.agentMgr = buildServer.getBuildAgentManager();
         this.serverURL = clientConfig.getServerURL();
@@ -452,6 +460,10 @@ public class DefaultDockerCloudClient extends BuildServerAdapter implements Dock
 
                             prepareLabelsMap(createAgentParameters, instance);
                             prepareEnvMap(createAgentParameters, instance, serverAddress, tag);
+                            // Pre-install the agent plugin: unauthorized agents do not download plugins from the
+                            // server, but the agent plugin is required for the agent to be matched with its cloud
+                            // instance (and then authorized).
+                            agentPluginProvider.getAgentPlugin().ifPresent(createAgentParameters::agentPlugin);
 
                             NewAgentHolderInfo agentHolder = clientFacade.createAgent(createAgentParameters);
 

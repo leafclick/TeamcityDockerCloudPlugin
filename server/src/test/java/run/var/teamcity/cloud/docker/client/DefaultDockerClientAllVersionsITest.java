@@ -10,6 +10,7 @@ import run.var.teamcity.cloud.docker.StreamHandler;
 import run.var.teamcity.cloud.docker.SwarmDockerClientFacade;
 import run.var.teamcity.cloud.docker.test.Integration;
 import run.var.teamcity.cloud.docker.util.DockerCloudUtils;
+import run.var.teamcity.cloud.docker.AgentPluginArchive;
 import run.var.teamcity.cloud.docker.util.EditableNode;
 import run.var.teamcity.cloud.docker.util.Node;
 import run.var.teamcity.cloud.docker.util.NodeStream;
@@ -42,6 +43,7 @@ import static org.assertj.core.data.Offset.offset;
 import static run.var.teamcity.cloud.docker.test.TestUtils.listOf;
 import static run.var.teamcity.cloud.docker.test.TestUtils.repeat;
 import static run.var.teamcity.cloud.docker.test.TestUtils.waitMillis;
+import static run.var.teamcity.cloud.docker.test.TestUtils.waitUntil;
 import static run.var.teamcity.cloud.docker.util.DockerCloudUtils.mapOf;
 import static run.var.teamcity.cloud.docker.util.DockerCloudUtils.pair;
 
@@ -91,6 +93,62 @@ public class DefaultDockerClientAllVersionsITest extends DefaultDockerClientTest
         client.stopContainer(containerId, Duration.ZERO);
 
         client.removeContainer(containerId, true, true);
+    }
+
+    @Test
+    public void putArchive() throws IOException {
+        DefaultDockerClient client = createClient();
+
+        EditableNode containerSpec = Node.EMPTY_OBJECT.editNode().put("Image", TEST_IMAGE);
+        containerSpec.getOrCreateArray("Cmd").add("cat").add("/tmp/put_archive_test.txt");
+        containerSpec.getOrCreateObject("Labels").put(TEST_LABEL_KEY, UUID.randomUUID().toString());
+        String containerId = client.createContainer(containerSpec.saveNode(), null).getAsString("Id");
+        containerIdsForCleanup.add(containerId);
+
+        String content = "Content extracted before container start.";
+        byte[] tar = new AgentPluginArchive("put_archive_test.txt", content.getBytes(StandardCharsets.UTF_8))
+                .toTar();
+
+        // The container has been created but not started yet.
+        client.putArchive(containerId, "/tmp", tar);
+
+        client.startContainer(containerId);
+
+        waitUntil(() -> !client.inspectContainer(containerId).getObject("State").getAsBoolean("Running"));
+
+        assertThat(client.inspectContainer(containerId).getObject("State").getAsInt("ExitCode")).isZero();
+
+        try (StreamHandler handler = client.streamLogs(containerId, 10, StdioType.all(), false, true)) {
+            StdioInputStream fragment = handler.getNextStreamFragment();
+            assertThat(fragment).isNotNull();
+            assertThat(fragment.getType()).isSameAs(StdioType.STDOUT);
+            assertThat(DockerCloudUtils.readUTF8String(fragment)).isEqualTo(content);
+        }
+    }
+
+    @Test
+    public void putArchiveUnknownContainer() {
+        DefaultDockerClient client = createClient();
+
+        byte[] tar = new AgentPluginArchive("test.txt", new byte[] {1}).toTar();
+
+        assertThatExceptionOfType(NotFoundException.class).isThrownBy(() ->
+                client.putArchive("not_a_real_container", "/tmp", tar));
+    }
+
+    @Test
+    public void putArchiveUnknownDirectory() {
+        DefaultDockerClient client = createClient();
+
+        EditableNode containerSpec = Node.EMPTY_OBJECT.editNode().put("Image", TEST_IMAGE);
+        containerSpec.getOrCreateObject("Labels").put(TEST_LABEL_KEY, UUID.randomUUID().toString());
+        String containerId = client.createContainer(containerSpec.saveNode(), null).getAsString("Id");
+        containerIdsForCleanup.add(containerId);
+
+        byte[] tar = new AgentPluginArchive("test.txt", new byte[] {1}).toTar();
+
+        assertThatExceptionOfType(NotFoundException.class).isThrownBy(() ->
+                client.putArchive(containerId, "/not/a/real/directory", tar));
     }
 
     @Test

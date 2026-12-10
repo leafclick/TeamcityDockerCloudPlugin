@@ -2,11 +2,13 @@ package run.var.teamcity.cloud.docker;
 
 import org.junit.Test;
 import run.var.teamcity.cloud.docker.client.DockerClient;
+import run.var.teamcity.cloud.docker.client.InvocationFailedException;
 import run.var.teamcity.cloud.docker.client.StdioType;
 import run.var.teamcity.cloud.docker.client.TestImage;
 import run.var.teamcity.cloud.docker.test.Interceptor;
 import run.var.teamcity.cloud.docker.test.TestDockerClient;
 import run.var.teamcity.cloud.docker.test.TestDockerClient.Container;
+import run.var.teamcity.cloud.docker.test.TarTestUtils;
 import run.var.teamcity.cloud.docker.test.TestUtils;
 import run.var.teamcity.cloud.docker.util.DockerCloudUtils;
 import run.var.teamcity.cloud.docker.util.Node;
@@ -252,6 +254,86 @@ public class DefaultDockerClientFacadeTest extends BaseDockerClientFacadeTest {
         List<Container> containers = dockerClient.getContainers();
         assertThat(containers).hasSize(1);
         assertThat(containers.get(0).getEnv()).isEqualTo(env);
+    }
+
+    @Test
+    public void agentPluginInstalledInAgentPluginsVolume() {
+        dockerClient.newLocalImage("resolved-image", "latest").volume("/opt/buildagent/plugins");
+
+        DefaultDockerClientFacade facade = new DefaultDockerClientFacade(dockerClient);
+
+        facade.createAgent(CreateAgentParameters.from(Node.EMPTY_OBJECT).
+                imageName("resolved-image:latest").
+                agentPlugin(new AgentPluginArchive("agent-plugin.zip", new byte[] {1, 2, 3})));
+
+        List<Container> containers = dockerClient.getContainers();
+        assertThat(containers).hasSize(1);
+        Container container = containers.get(0);
+        assertThat(container.isRunning()).isFalse();
+        assertThat(container.getArchives()).hasSize(1);
+        Map.Entry<String, byte[]> archive = container.getArchives().get(0);
+        assertThat(archive.getKey()).isEqualTo("/opt/buildagent/plugins");
+        Map.Entry<String, byte[]> file = TarTestUtils.readSingleFile(archive.getValue());
+        assertThat(file.getKey()).isEqualTo("agent-plugin.zip");
+        assertThat(file.getValue()).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    public void agentPluginInstalledInWindowsAgentPluginsVolume() {
+        dockerClient.newLocalImage("resolved-image", "latest").volume("/data").volume("c:\\buildAgent\\plugins\\");
+
+        DefaultDockerClientFacade facade = new DefaultDockerClientFacade(dockerClient);
+
+        facade.createAgent(CreateAgentParameters.from(Node.EMPTY_OBJECT).
+                imageName("resolved-image:latest").
+                agentPlugin(new AgentPluginArchive("agent-plugin.zip", new byte[] {1, 2, 3})));
+
+        List<Map.Entry<String, byte[]>> archives = dockerClient.getContainers().get(0).getArchives();
+        assertThat(archives).hasSize(1);
+        assertThat(archives.get(0).getKey()).isEqualTo("c:\\buildAgent\\plugins\\");
+    }
+
+    @Test
+    public void agentPluginNotInstalledWithoutAgentPluginsVolume() {
+        dockerClient.newLocalImage("resolved-image", "latest").volume("/data").volume("/opt/BUILDAGENT/plugins");
+
+        DefaultDockerClientFacade facade = new DefaultDockerClientFacade(dockerClient);
+
+        facade.createAgent(CreateAgentParameters.from(Node.EMPTY_OBJECT).
+                imageName("resolved-image:latest").
+                agentPlugin(new AgentPluginArchive("agent-plugin.zip", new byte[] {1, 2, 3})));
+
+        List<Container> containers = dockerClient.getContainers();
+        assertThat(containers).hasSize(1);
+        assertThat(containers.get(0).getArchives()).isEmpty();
+    }
+
+    @Test
+    public void noAgentPluginInstalledWhenNotRequested() {
+        dockerClient.newLocalImage("resolved-image", "latest").volume("/opt/buildagent/plugins");
+
+        DefaultDockerClientFacade facade = new DefaultDockerClientFacade(dockerClient);
+
+        facade.createAgent(CreateAgentParameters.from(Node.EMPTY_OBJECT).imageName("resolved-image:latest"));
+
+        assertThat(dockerClient.getContainers().get(0).getArchives()).isEmpty();
+    }
+
+    @Test
+    public void agentPluginInstallationFailureIsNotFatal() {
+        dockerClient.newLocalImage("resolved-image", "latest").volume("/opt/buildagent/plugins");
+        dockerClient.failOnPutArchive(new InvocationFailedException("Simulated failure."));
+
+        DefaultDockerClientFacade facade = new DefaultDockerClientFacade(dockerClient);
+
+        NewAgentHolderInfo agentInfo = facade.createAgent(CreateAgentParameters.from(Node.EMPTY_OBJECT).
+                imageName("resolved-image:latest").
+                agentPlugin(new AgentPluginArchive("agent-plugin.zip", new byte[] {1, 2, 3})));
+
+        List<Container> containers = dockerClient.getContainers();
+        assertThat(containers).hasSize(1);
+        assertThat(agentInfo.getId()).isEqualTo(containers.get(0).getId());
+        assertThat(containers.get(0).getArchives()).isEmpty();
     }
 
     @Test

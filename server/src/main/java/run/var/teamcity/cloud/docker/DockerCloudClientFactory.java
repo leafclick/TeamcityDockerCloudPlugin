@@ -28,6 +28,7 @@ public class DockerCloudClientFactory implements CloudClientFactory {
     private final DockerCloudSupportRegistry cloudSupportRegistry;
     private final String editProfileUrl;
     private final SBuildServer buildServer;
+    private final AgentPluginProvider agentPluginProvider;
 
     public DockerCloudClientFactory(
             @Nonnull DockerCloudSupport cloudSupport,
@@ -38,6 +39,7 @@ public class DockerCloudClientFactory implements CloudClientFactory {
         this.cloudSupportRegistry = cloudSupportRegistry;
         this.editProfileUrl = pluginDescriptor.getPluginResourcesPath(cloudSupport.resources().text("cloud.settingsPath"));
         this.buildServer = buildServer;
+        this.agentPluginProvider = new PluginRootAgentPluginProvider(() -> pluginDescriptor.getPluginRoot().toPath());
     }
 
     @Nonnull
@@ -65,7 +67,7 @@ public class DockerCloudClientFactory implements CloudClientFactory {
 
         return new DefaultDockerCloudClient(clientConfig, imageConfigs,
                 OfficialAgentImageResolver.forCurrentServer(DockerRegistryClientFactory.getDefault()), state,
-                buildServer);
+                buildServer, agentPluginProvider);
     }
 
     @Nonnull

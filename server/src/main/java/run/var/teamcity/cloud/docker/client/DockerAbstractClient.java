@@ -302,7 +302,7 @@ public abstract class DockerAbstractClient implements Closeable {
         }
     }
 
-    private MultivaluedMap<String, Object> emptyHeaders() {
+    protected MultivaluedMap<String, Object> emptyHeaders() {
         return new MultivaluedHashMap<>();
     }
 

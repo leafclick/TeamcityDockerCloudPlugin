@@ -49,6 +49,7 @@ public class TestDockerClientFacade implements DockerClientFacade {
         AgentHolder container = new AgentHolder();
         container.labels.putAll(createAgentParameters.getLabels());
         container.env.putAll(createAgentParameters.getEnv());
+        container.agentPlugin = createAgentParameters.getAgentPlugin().orElse(null);
 
         String image = createAgentParameters.getImageName().orElse(createAgentParameters.getAgentHolderSpec().
                 getAsString("Image"));
@@ -254,6 +255,11 @@ public class TestDockerClientFacade implements DockerClientFacade {
         private volatile boolean running = false;
         private volatile String name = id;
         private volatile String taskId = TestUtils.createRandomSha256();
+        private volatile AgentPluginArchive agentPlugin = null;
+
+        public Optional<AgentPluginArchive> getAgentPlugin() {
+            return Optional.ofNullable(agentPlugin);
+        }
 
         public String getId() {
             return id;

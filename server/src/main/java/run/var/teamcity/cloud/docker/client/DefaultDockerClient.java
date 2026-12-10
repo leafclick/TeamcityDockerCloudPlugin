@@ -33,6 +33,8 @@ import javax.annotation.Nullable;
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLSocketFactory;
 import javax.ws.rs.HttpMethod;
+import javax.ws.rs.ProcessingException;
+import javax.ws.rs.client.Entity;
 import javax.ws.rs.client.Client;
 import javax.ws.rs.client.ClientBuilder;
 import javax.ws.rs.client.WebTarget;
@@ -163,6 +165,25 @@ public class DefaultDockerClient extends DockerAbstractClient implements DockerC
         DockerCloudUtils.requireNonNull(containerId, "Container ID cannot be null.");
         invokeVoid(target().path("/containers/{id}/start").resolveTemplate("id", containerId), HttpMethod.POST, null,
                 null);
+    }
+
+    @Override
+    public void putArchive(@Nonnull String containerId, @Nonnull String path, @Nonnull byte[] tarArchive) {
+        DockerCloudUtils.requireNonNull(containerId, "Container ID cannot be null.");
+        DockerCloudUtils.requireNonNull(path, "Path cannot be null.");
+        DockerCloudUtils.requireNonNull(tarArchive, "Archive cannot be null.");
+
+        WebTarget target = target().path("/containers/{id}/archive").resolveTemplate("id", containerId).
+                queryParam("path", path);
+
+        Response response = execRequest(target, target.request(MediaType.APPLICATION_JSON),
+                HttpMethod.PUT, Entity.entity(tarArchive, "application/x-tar"), emptyHeaders(), null);
+
+        try {
+            response.close();
+        } catch (ProcessingException e) {
+            // Ignore (see invokeVoid).
+        }
     }
 
     @Nonnull

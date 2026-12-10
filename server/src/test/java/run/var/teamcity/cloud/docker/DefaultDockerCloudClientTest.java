@@ -69,6 +69,7 @@ public class DefaultDockerCloudClientTest {
     private CloudErrorInfo errorInfo;
     private URL serverURL;
     private URL defaultServerURL;
+    private AgentPluginProvider agentPluginProvider;
 
     @Before
     public void init() throws MalformedURLException {
@@ -86,6 +87,7 @@ public class DefaultDockerCloudClientTest {
         maxInstanceCount = 1;
         pullOnCreate = true;
         rmOnExit = true;
+        agentPluginProvider = AgentPluginProvider.NONE;
     }
 
     @Test
@@ -250,6 +252,39 @@ public class DefaultDockerCloudClientTest {
         assertThat(instance.getAgentHolderId()).isEqualTo(Optional.of(agentHolder.getId()));
         assertThat(instance.getResolvedImageName()).isEqualTo(Optional.of("image:latest"));
         assertThat(instance.getAgentHolderName()).isEqualTo(Optional.of(agentHolder.getName()));
+    }
+
+    @Test
+    public void mustPassAgentPluginToFacade() {
+        AgentPluginArchive agentPlugin = new AgentPluginArchive("agent-plugin.zip", new byte[] {1, 2, 3});
+        agentPluginProvider = () -> Optional.of(agentPlugin);
+
+        client = createClient();
+
+        DockerImage image = waitForImage(client);
+
+        DockerInstance instance = client.startNewInstance(image, userData);
+
+        waitForInstanceStatus(instance, InstanceStatus.RUNNING);
+
+        AgentHolder agentHolder = testCloudSupport.getClientFacade().getAgentHolders().iterator().next();
+
+        assertThat(agentHolder.getAgentPlugin()).containsSame(agentPlugin);
+    }
+
+    @Test
+    public void noAgentPluginWhenNotAvailable() {
+        client = createClient();
+
+        DockerImage image = waitForImage(client);
+
+        DockerInstance instance = client.startNewInstance(image, userData);
+
+        waitForInstanceStatus(instance, InstanceStatus.RUNNING);
+
+        AgentHolder agentHolder = testCloudSupport.getClientFacade().getAgentHolders().iterator().next();
+
+        assertThat(agentHolder.getAgentPlugin()).isEmpty();
     }
 
     @Test
@@ -1080,7 +1115,8 @@ public class DefaultDockerCloudClientTest {
         testCloudSupport.setFacadeWrapper(wrappedFacade);
 
         DefaultDockerCloudClient client = new DefaultDockerCloudClient(clientConfig,
-                Collections.singletonList(imageConfig), dockerImageResolver, cloudState, buildServerProxy);
+                Collections.singletonList(imageConfig), dockerImageResolver, cloudState, buildServerProxy,
+                agentPluginProvider);
 
 
         this.client = client;

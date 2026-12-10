@@ -28,6 +28,7 @@ public class CreateAgentParameters {
     private PullStrategy pullStrategy = PullStrategy.NO_PULL;
     private DockerRegistryCredentials registryCredentials = DockerRegistryCredentials.ANONYMOUS;
     private PullStatusListener pullStatusListener = PullStatusListener.NOOP;
+    private AgentPluginArchive agentPlugin = null;
 
     private CreateAgentParameters(Node agentHolderSpec) {
         assert agentHolderSpec != null;
@@ -104,6 +105,16 @@ public class CreateAgentParameters {
     @Nonnull
     public PullStatusListener getPullStatusListener() {
         return pullStatusListener;
+    }
+
+    /**
+     * Gets the agent plugin archive to be installed in the agent container before starting it (if any).
+     *
+     * @return the agent plugin archive (if any)
+     */
+    @Nonnull
+    public Optional<AgentPluginArchive> getAgentPlugin() {
+        return Optional.ofNullable(agentPlugin);
     }
 
     /**
@@ -195,6 +206,22 @@ public class CreateAgentParameters {
      */
     public CreateAgentParameters pullStatusListener(@Nonnull PullStatusListener pullStatusListener) {
         this.pullStatusListener = requireNonNull(pullStatusListener, "Pull status listener cannot be null.");
+        return this;
+    }
+
+    /**
+     * Sets the agent plugin archive to be installed in the agent container before starting it. The installation is
+     * performed on a best-effort basis: it requires a known agent plugins directory to be declared as volume in the
+     * container image (as the official TeamCity agent images do), and is not supported for all orchestrators.
+     *
+     * @param agentPlugin the agent plugin archive
+     *
+     * @return this instance for chained invocation
+     *
+     * @throws NullPointerException if {@code agentPlugin} is {@code null}
+     */
+    public CreateAgentParameters agentPlugin(@Nonnull AgentPluginArchive agentPlugin) {
+        this.agentPlugin = requireNonNull(agentPlugin, "Agent plugin archive cannot be null.");
         return this;
     }
 

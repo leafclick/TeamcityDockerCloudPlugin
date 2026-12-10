@@ -28,6 +28,14 @@ to the _plugins_ subfolder in the TeamCity Data Directory.
 By default, the [official TeamCity agent images](https://hub.docker.com/r/jetbrains/teamcity-agent/) will be used. These
 images are usable without any additional configuration, but you may need to tune the container settings a little depending on your build requirements.
 
+### Agent plugin pre-installation
+TeamCity only distributes plugins to authorized agents, while cloud agents are authorized automatically only once
+TeamCity matched them with their cloud instance, which requires the agent part of this plugin. To break this cycle,
+the plugin copies its agent part into each agent container before starting it. This requires the agent plugins
+directory to be declared as a volume in the image: `/opt/buildagent/plugins` (official Linux images and images derived
+from them) or `C:/BuildAgent/plugins`. For other images, or when using Docker Swarm, the plugin is not pre-installed and
+new agents must be authorized manually (or the agent part of the plugin must be baked into the image).
+
 ## News
 For the latest information on the development of the plugin, and access to preview versions, visit the project's Gitter [chatroom](https://gitter.im/TeamcityDockerCloudPlugin/Lobby).
 

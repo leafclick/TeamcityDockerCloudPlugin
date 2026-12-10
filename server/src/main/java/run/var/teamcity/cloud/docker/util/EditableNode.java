@@ -88,7 +88,8 @@ public class EditableNode extends AbstractNode<EditableNode> {
     @Nonnull
     public EditableNode getOrCreateObject(@Nonnull String fieldName) {
         DockerCloudUtils.requireNonNull(fieldName, "Field name cannot be null.");
-        return newNode(getObjectNode().with(fieldName));
+        // Note: withObjectProperty never interprets the field name as a JSON pointer (unlike the deprecated with()).
+        return newNode(getObjectNode().withObjectProperty(fieldName));
     }
 
     @Nonnull

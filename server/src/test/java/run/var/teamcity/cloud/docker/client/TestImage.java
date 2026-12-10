@@ -18,6 +18,7 @@ public class TestImage {
     private final List<PullProgress> pullProgress = new CopyOnWriteArrayList<>();
     private final Map<String, String> labels = new ConcurrentHashMap<>();
     private final Map<String, String> env = new ConcurrentHashMap<>();
+    private final Set<String> volumes = ConcurrentHashMap.newKeySet();
 
     public TestImage(String repo, String tag) {
         this.repo = repo;
@@ -32,6 +33,15 @@ public class TestImage {
     public TestImage env(String var, String value) {
         env.put(var, value);
         return this;
+    }
+
+    public TestImage volume(String path) {
+        volumes.add(path);
+        return this;
+    }
+
+    public Set<String> getVolumes() {
+        return volumes;
     }
 
     public String getId() {

@@ -97,6 +97,11 @@ public class SwarmDockerClientFacade extends BaseDockerClientFacade {
                                                        " supported when in swarm mode.");
         }
 
+        if (createAgentParameters.getAgentPlugin().isPresent()) {
+            // Swarm services cannot be provisioned with files before their containers are started.
+            LOG.debug("Pre-installing the agent plugin is not supported for swarm services.");
+        }
+
         EditableNode editableServiceSpec = createAgentParameters.getAgentHolderSpec().editNode();
 
         Optional<String> imageName = createAgentParameters.getImageName();
