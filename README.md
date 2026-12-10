@@ -41,6 +41,10 @@ To create the plugin archive simply run the <code>tcdist</code> task using the p
 ./gradlew tcdist
 ```
 
+The JavaScript unit tests (<code>testDockerCloudJS</code> task) run in a headless Chrome. The Chromium build bundled with
+the legacy Puppeteer dependency no longer starts on recent Linux distributions: point the <code>CHROME_BIN</code>
+environment variable to a recent Chrome or Chromium executable instead.
+
 For more information about building and testing please check the [Wiki](https://github.com/JeanRev/TeamcityDockerCloudPlugin/wiki).
 
 ## License

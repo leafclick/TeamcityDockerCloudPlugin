@@ -39,7 +39,6 @@
  */
 package run.var.teamcity.cloud.docker.client.apcon;
 
-import jersey.repackaged.com.google.common.util.concurrent.MoreExecutors;
 import org.apache.http.ConnectionReuseStrategy;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
@@ -123,6 +122,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
@@ -475,7 +475,7 @@ class ApacheConnector implements Connector {
         } else if (proxy instanceof String) {
             return URI.create((String) proxy);
         } else {
-            throw new ProcessingException(LocalizationMessages.WRONG_PROXY_URI_TYPE(ClientProperties.PROXY_URI));
+            throw new ProcessingException("The proxy URI (\"" + ClientProperties.PROXY_URI + "\") property MUST be an instance of String or URI.");
         }
     }
 
@@ -545,16 +545,13 @@ class ApacheConnector implements Connector {
 
     @Override
     public Future<?> apply(final ClientRequest request, final AsyncConnectorCallback callback) {
-        return MoreExecutors.sameThreadExecutor().submit(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    callback.response(apply(request));
-                } catch (final Throwable t) {
-                    callback.failure(t);
-                }
-            }
-        });
+        // Executes the request synchronously in the calling thread.
+        try {
+            callback.response(apply(request));
+        } catch (final Throwable t) {
+            callback.failure(t);
+        }
+        return CompletableFuture.completedFuture(null);
     }
 
     @Override

@@ -114,7 +114,7 @@ public final class DockerCloudUtils {
     /**
      * Currently supported (highest) Docker API version.
      */
-    public static final DockerAPIVersion DOCKER_API_TARGET_VERSION = DockerAPIVersion.parse("1.26");
+    public static final DockerAPIVersion DOCKER_API_TARGET_VERSION = DockerAPIVersion.parse("1.40");
     /**
      * Minimal Docker API version.
      */

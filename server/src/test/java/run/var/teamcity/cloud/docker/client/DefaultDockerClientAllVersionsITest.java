@@ -510,7 +510,7 @@ public class DefaultDockerClientAllVersionsITest extends DefaultDockerClientTest
 
     @Test
     public void connectWithSpecificAPIVersion() throws URISyntaxException {
-        DockerClientConfig config = createClientConfig(DockerAPIVersion.parse("1.24"));
+        DockerClientConfig config = createClientConfig(DockerAPIVersion.parse("1.41"));
 
         DefaultDockerClient client = createClient(config);
 

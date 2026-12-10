@@ -1,6 +1,8 @@
 
 const webpackConfig = require('./webpack.config.js');
-process.env.CHROME_BIN = require('puppeteer').executablePath();
+// A custom Chrome/Chromium executable can be provided with the CHROME_BIN environment variable (the Chromium build
+// bundled with puppeteer does not run on recent Linux distributions anymore).
+process.env.CHROME_BIN = process.env.CHROME_BIN || require('puppeteer').executablePath();
 
 webpackConfig.devtool = 'inline-source-map';
 

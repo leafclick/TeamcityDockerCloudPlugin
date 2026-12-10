@@ -34,7 +34,6 @@
 
 <script type="text/javascript">
     BS.LoadStyleSheetDynamically("<c:url value='${pluginResPath}docker-cloud.css'/>");
-    BS.LoadStyleSheetDynamically("<c:url value='${pluginResPath}xterm.css'/>");
 </script>
 <table class="runnerFormTable">
     <tbody>

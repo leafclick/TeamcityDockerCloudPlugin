@@ -38,10 +38,12 @@ val serverApiVersion = extra.get("serverApiVersion") as String
 dependencies {
     "implementation"("com.kohlschutter.junixsocket:junixsocket-common:2.11.1")
     "implementation"("com.kohlschutter.junixsocket:junixsocket-native-common:2.11.1")
-    "implementation"("org.apache.httpcomponents:httpclient:4.5.2")
-    "implementation"("org.glassfish.jersey.core:jersey-client:2.23.1")
-    "implementation"("org.glassfish.jersey.media:jersey-media-json-jackson:2.23.1")
-    "implementation"("org.glassfish.jersey.connectors:jersey-apache-connector:2.23.1")
+    "implementation"("org.apache.httpcomponents:httpclient:4.5.14")
+    // Jersey 2.x is the last line using the javax.ws.rs namespace.
+    "implementation"("org.glassfish.jersey.core:jersey-client:2.48")
+    "implementation"("org.glassfish.jersey.inject:jersey-hk2:2.48")
+    "implementation"("org.glassfish.jersey.media:jersey-media-json-jackson:2.48")
+    "implementation"("org.glassfish.jersey.connectors:jersey-apache-connector:2.48")
     // Standalone JavaScript engine, used to run the image settings migration scripts (Nashorn was removed from the
     // JDK in Java 15).
     "implementation"("org.openjdk.nashorn:nashorn-core:15.7")
@@ -70,6 +72,9 @@ tasks.named<Jar>("jar") {
     into("buildServerResources") {
         from(jsSrcDir.resolve("dist"))
         from(jsSrcDir.resolve("static"))
+        into("img") {
+            from(jsSrcDir.resolve("img"))
+        }
     }
 }
 
